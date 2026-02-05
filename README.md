@@ -15,4 +15,4 @@ Starter template for projects with:
 2. Dev: `npm run dev`
 3. Build: `npm run build`
 4. Preview: `npm run preview`
-5. Lint: `npm run lint`
+5. Lint: `npm run lint` (Biome)
