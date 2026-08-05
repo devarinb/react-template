@@ -1,10 +1,10 @@
 {
   "name": "create-vite-reactstack",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "description": "Scaffold a Vite + React + TypeScript app with Tailwind, shadcn, React Compiler, and more",
   "type": "module",
   "bin": {
-    "create-vite-reactstack": "./dist/index.js"
+    "create-vite-reactstack": "dist/index.js"
   },
   "files": [
     "dist",

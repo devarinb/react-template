@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>create-vite-reactstack — Ship the stack. Skip the setup.</title>
+  <meta name="description" content="An interactive CLI that scaffolds a Vite + React + TypeScript app with Tailwind CSS v4, shadcn/ui, React Compiler, icons, React Router, TanStack Query, a linter of your choice and git — zero config, one command." />
+  <meta name="theme-color" content="#09090b" />
+  <meta property="og:title" content="create-vite-reactstack" />
+  <meta property="og:description" content="Ship the stack. Skip the setup. One command to scaffold a modern Vite + React + TypeScript app." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235eead4'/%3E%3Cpath d='M8 10h8a6 6 0 0 1 0 12h-8zM9 10v12' fill='%23101010'/%3E%3Ccircle cx='22.5' cy='22.5' r='2.4' fill='%23f0abfc'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem('cvrs-theme'); } catch (e) {}
+      var theme = stored ||
+        (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <style>
+    :root {
+      --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', monospace;
+      --radius: 12px;
+      --maxw: 1120px;
+      --nav-h: 56px;
+    }
+    [data-theme="light"] {
+      --bg: #fafafa;
+      --bg-2: #f4f4f5;
+      --surface: #ffffff;
+      --surface-2: #f9f9f9;
+      --ink: #18181b;
+      --ink-2: #71717a;
+      --ink-3: #a1a1aa;
+      --line: #e4e4e7;
+      --line-strong: #d4d4d8;
+      --accent: #0d9488;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(13, 148, 136, 0.07);
+      --toggle-off: #d4d4d8;
+    }
+    [data-theme="dark"] {
+      --bg: #09090b;
+      --bg-2: #0e0e10;
+      --surface: #141416;
+      --surface-2: #1a1a1d;
+      --ink: #fafafa;
+      --ink-2: #a1a1aa;
+      --ink-3: #52525b;
+      --line: #27272a;
+      --line-strong: #3f3f46;
+      --accent: #5eead4;
+      --accent-ink: #042f2e;
+      --accent-soft: rgba(94, 234, 212, 0.07);
+      --toggle-off: #3f3f46;
+    }
+    .t-ink  { color: #d4d4d8; }
+    .t-dim  { color: #52525b; }
+    .t-acc  { color: #5eead4; }
+    .t-cy   { color: #67e8f9; }
+    .t-amb  { color: #fbbf24; }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+      transition: background .3s, color .3s;
+    }
+    ::selection { background: var(--accent); color: var(--accent-ink); }
+    img, svg { display: block; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    .wrap { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
+
+    /* ---------- skip link ---------- */
+    .skip {
+      position: absolute; left: -999px; top: 12px; z-index: 100;
+      background: var(--surface); color: var(--ink);
+      border: 1px solid var(--line-strong); padding: .5rem .9rem; border-radius: 8px;
+      font-family: var(--font-mono); font-size: .8rem;
+    }
+    .skip:focus { left: 12px; }
+
+    /* ---------- header ---------- */
+    .site-header {
+      position: sticky; top: 0; z-index: 40;
+      height: var(--nav-h);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid transparent;
+      transition: border-color .3s;
+    }
+    .site-header.scrolled { border-bottom-color: var(--line); }
+    .header-inner { display: flex; align-items: center; gap: 1rem; height: var(--nav-h); }
+    .brand { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; }
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 6px; flex: none;
+      background: var(--accent); color: var(--accent-ink);
+      display: grid; place-items: center;
+      font-family: var(--font-mono); font-size: .82rem; font-weight: 700;
+    }
+    .brand-word { font-size: .88rem; letter-spacing: -0.01em; }
+    .brand-word em { font-style: normal; color: var(--accent); }
+    .brand-ver { font-family: var(--font-mono); font-size: .62rem; color: var(--ink-3); border: 1px solid var(--line); border-radius: 999px; padding: .08rem .38rem; }
+    .site-nav { display: flex; align-items: center; gap: .2rem; margin-left: auto; }
+    .nav-link {
+      font-size: .82rem; color: var(--ink-2); padding: .35rem .65rem; border-radius: 6px;
+      transition: color .2s, background .2s;
+    }
+    .nav-link:hover { color: var(--ink); background: var(--surface); }
+    .nav-gap { width: .35rem; }
+    .icon-btn {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+      transition: border-color .2s;
+    }
+    .icon-btn:hover { border-color: var(--line-strong); }
+    .icon-btn svg { width: 16px; height: 16px; }
+    [data-theme="dark"] .icon-sun { display: none; }
+    [data-theme="light"] .icon-moon { display: none; }
+
+    /* ---------- pm switcher ---------- */
+    .pm-block { margin-top: 1.6rem; }
+    .pm-tabs {
+      display: inline-flex;
+      border: 1px solid var(--line); border-radius: 8px;
+      overflow: hidden; background: var(--surface);
+    }
+    .pm-tab {
+      font-family: var(--font-mono); font-size: .72rem; font-weight: 500;
+      padding: .35rem .7rem;
+      color: var(--ink-3);
+      border-right: 1px solid var(--line);
+      transition: color .15s, background .15s;
+    }
+    .pm-tab:last-child { border-right: 0; }
+    .pm-tab:hover { color: var(--ink-2); }
+    .pm-tab.active { background: var(--accent-soft); color: var(--accent); }
+    .pm-cmd {
+      margin-top: .55rem;
+      display: flex; align-items: center; gap: .6rem;
+      border: 1px solid var(--line); border-radius: 8px;
+      background: var(--surface); padding: .55rem .6rem .55rem .9rem;
+      font-family: var(--font-mono); font-size: clamp(.76rem, 1.8vw, .85rem);
+    }
+    .pm-prompt { color: var(--ink-3); flex: none; user-select: none; }
+    .pm-text { color: var(--ink); flex: 1; white-space: nowrap; overflow-x: auto; }
+    .pm-copy {
+      flex: none;
+      font-family: var(--font-mono); font-size: .7rem; font-weight: 500;
+      padding: .3rem .6rem; border-radius: 6px;
+      background: var(--accent); color: var(--accent-ink);
+      transition: opacity .15s;
+    }
+    .pm-copy:hover { opacity: .85; }
+
+    /* ---------- hero ---------- */
+    .hero { padding-top: clamp(3.5rem, 9vw, 6rem); padding-bottom: clamp(3rem, 7vw, 5rem); }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(2rem, 5vw, 3.5rem);
+      align-items: center;
+    }
+    .hero h1 {
+      font-size: clamp(2.6rem, 5.8vw, 4.2rem);
+      font-weight: 800; letter-spacing: -0.04em; line-height: 0.95;
+    }
+    .hero h1 .line { display: block; }
+    .hero h1 .outline {
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--ink);
+    }
+    [data-theme="dark"] .hero h1 .outline { -webkit-text-stroke-color: #d4d4d8; }
+    .hero-sub {
+      margin-top: 1.2rem; max-width: 46ch;
+      font-size: clamp(.9rem, 1.2vw, 1rem);
+      color: var(--ink-2); line-height: 1.6;
+    }
+    .hero-sub code {
+      font-family: var(--font-mono); font-size: .88em; color: var(--accent);
+      background: var(--accent-soft); border-radius: 4px; padding: .05em .28em;
+    }
+
+    /* ---------- terminal ---------- */
+    .terminal {
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: #0e0e0e;
+      overflow: hidden;
+    }
+    .term-bar {
+      display: flex; align-items: center; gap: 7px;
+      padding: .65rem .9rem;
+      background: #141414;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .term-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .term-dot.r { background: #ff5f57; } .term-dot.y { background: #febc2e; } .term-dot.g { background: #28c840; }
+    .term-title {
+      margin-left: auto; font-family: var(--font-mono); font-size: .68rem;
+      color: #52525b;
+    }
+    .term-body {
+      font-family: var(--font-mono); font-size: clamp(.68rem, 1vw, .78rem);
+      line-height: 1.85; padding: 1rem 1.1rem;
+      min-height: 260px; max-height: 380px; overflow: hidden;
+      color: #d4d4d8;
+    }
+    .term-line { white-space: pre; }
+    .banner-chip { background: #5eead4; color: #042f2e; border-radius: 4px; padding: 0 6px; font-weight: 600; }
+    .term-cursor { display: inline-block; width: 8px; height: 1.05em; background: #5eead4; vertical-align: -0.2em; animation: blink 1.1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ---------- sections ---------- */
+    section { position: relative; scroll-margin-top: calc(var(--nav-h) + 12px); }
+
+    /* ---------- features ---------- */
+    .features {
+      padding-block: clamp(3.5rem, 8vw, 5.5rem);
+      border-top: 1px solid var(--line);
+    }
+    .features-header { margin-bottom: 2.2rem; }
+    .features-header h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.3rem); font-weight: 700;
+      letter-spacing: -0.035em; line-height: 1.1;
+    }
+    .features-header p {
+      margin-top: .65rem; color: var(--ink-2); max-width: 50ch; font-size: .95rem;
+    }
+    .features-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+    .feature {
+      padding: 1.4rem;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      transition: background .2s;
+    }
+    .feature:hover { background: var(--surface); }
+    .feature h3 { font-size: .95rem; font-weight: 600; letter-spacing: -0.01em; margin-bottom: .35rem; }
+    .feature p { font-size: .84rem; color: var(--ink-2); line-height: 1.55; }
+    .feature code {
+      font-family: var(--font-mono); font-size: .82em; color: var(--accent);
+      background: var(--accent-soft); border-radius: 3px; padding: .04em .25em;
+    }
+
+    /* ---------- flow ---------- */
+    .flow {
+      padding-block: clamp(3.5rem, 8vw, 5.5rem);
+      border-top: 1px solid var(--line);
+      background: var(--bg-2);
+    }
+    .flow-header { margin-bottom: 2rem; }
+    .flow-header h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.3rem); font-weight: 700;
+      letter-spacing: -0.035em; line-height: 1.1;
+    }
+    .flow-header p {
+      margin-top: .65rem; color: var(--ink-2); max-width: 52ch; font-size: .95rem;
+    }
+    .flow-layout {
+      display: grid; grid-template-columns: 1.15fr .85fr;
+      gap: clamp(1rem, 3vw, 1.8rem); align-items: start;
+    }
+
+    /* flow form (left) */
+    .flow-form {
+      border: 1px solid var(--line); border-radius: var(--radius);
+      background: var(--surface); overflow: hidden;
+    }
+    .flow-item {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: .8rem;
+      padding: .7rem 1rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .flow-item:last-child { border-bottom: 0; }
+    .flow-item.disabled { opacity: .35; pointer-events: none; }
+    .flow-label {
+      font-size: .84rem; flex: 1; min-width: 0;
+    }
+    .flow-hint {
+      display: block;
+      font-family: var(--font-mono); font-size: .62rem; color: var(--ink-3);
+    }
+    .flow-locked {
+      font-family: var(--font-mono); font-size: .68rem; color: var(--ink-3);
+      padding: .2rem .5rem; border: 1px dashed var(--line-strong); border-radius: 6px;
+    }
+    .flow-name-input {
+      font-family: var(--font-mono); font-size: .82rem; font-weight: 500;
+      padding: .35rem .6rem; border-radius: 6px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+      width: 140px; flex: none;
+      transition: border-color .15s;
+    }
+    .flow-name-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .flow-name-input::placeholder { color: var(--ink-3); }
+
+    /* toggle switch */
+    .toggle {
+      position: relative; display: inline-flex; flex: none;
+      width: 38px; height: 22px;
+    }
+    .toggle input {
+      position: absolute; opacity: 0; width: 0; height: 0;
+    }
+    .toggle-track {
+      position: relative; display: block;
+      width: 100%; height: 100%;
+      border-radius: 999px;
+      background: var(--toggle-off);
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .toggle-track::after {
+      content: "";
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform .2s cubic-bezier(.16,1,.3,1);
+    }
+    .toggle input:checked + .toggle-track {
+      background: var(--accent);
+    }
+    .toggle input:checked + .toggle-track::after {
+      transform: translateX(16px);
+    }
+
+    /* segmented control */
+    .flow-seg {
+      display: inline-flex; flex: none;
+      border: 1px solid var(--line); border-radius: 8px;
+      overflow: hidden; background: var(--surface-2);
+    }
+    .flow-seg-opt {
+      font-family: var(--font-mono); font-size: .68rem; font-weight: 500;
+      padding: .3rem .55rem;
+      color: var(--ink-3);
+      border-right: 1px solid var(--line);
+      transition: background .15s, color .15s;
+      white-space: nowrap;
+    }
+    .flow-seg-opt:last-child { border-right: 0; }
+    .flow-seg-opt:hover:not(.active) { color: var(--ink-2); background: var(--surface); }
+    .flow-seg-opt.active {
+      background: var(--accent); color: var(--accent-ink);
+    }
+
+    /* flow result (right) */
+    .flow-result {
+      border: 1px solid var(--line); border-radius: var(--radius);
+      background: var(--surface); overflow: hidden;
+      position: sticky; top: calc(var(--nav-h) + 16px);
+    }
+    .flow-result-head {
+      padding: .6rem 1rem;
+      font-family: var(--font-mono); font-size: .68rem; font-weight: 500;
+      color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg-2);
+    }
+    .flow-result-body { padding: 1.1rem; }
+    .flow-tags {
+      display: flex; flex-wrap: wrap; gap: .35rem;
+    }
+    .stack-tag {
+      font-family: var(--font-mono); font-size: .7rem; font-weight: 500;
+      padding: .22rem .5rem; border-radius: 6px;
+      border: 1px solid var(--line);
+      color: var(--ink-2); background: var(--surface-2);
+      transition: opacity .2s;
+    }
+    .stack-tag.active {
+      border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .flow-result-cmd {
+      padding: .75rem 1rem;
+      border-top: 1px solid var(--line);
+      background: var(--bg-2);
+      display: flex; align-items: flex-start; gap: .5rem;
+      font-family: var(--font-mono); font-size: .75rem;
+    }
+    .flow-result-cmd-prompt { color: var(--ink-3); flex: none; padding-top: .05rem; }
+    .flow-result-cmd-text { color: var(--accent); flex: 1; min-width: 0; white-space: normal; word-break: break-word; overflow-wrap: anywhere; line-height: 1.5; }
+    .flow-result-copy {
+      flex: none; font-family: var(--font-mono); font-size: .65rem; font-weight: 500;
+      padding: .25rem .5rem; border-radius: 5px;
+      border: 1px solid var(--line); background: var(--surface);
+      color: var(--ink-2); transition: border-color .15s, color .15s;
+    }
+    .flow-result-copy:hover { border-color: var(--line-strong); color: var(--ink); }
+    .flow-result-hint {
+      padding: .55rem 1rem;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono); font-size: .62rem; color: var(--ink-3);
+      line-height: 1.5;
+    }
+    .flow-result-hint::before {
+      content: ""; display: inline-block; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--ink-3);
+      margin-right: .45rem; vertical-align: 1px;
+    }
+    .flow-result-hint.live::before { background: var(--accent); }
+
+    /* ---------- flags ---------- */
+    .flags {
+      padding-block: clamp(3.5rem, 8vw, 5.5rem);
+      border-top: 1px solid var(--line);
+    }
+    .flags-header { margin-bottom: 2rem; }
+    .flags-header h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.3rem); font-weight: 700;
+      letter-spacing: -0.035em; line-height: 1.1;
+    }
+    .flags-header p {
+      margin-top: .65rem; color: var(--ink-2); max-width: 52ch; font-size: .95rem;
+    }
+    .flags-table-wrap {
+      border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; background: var(--surface);
+    }
+    .flags-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .flags-table th {
+      text-align: left; font-family: var(--font-mono); font-weight: 500; font-size: .68rem;
+      color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em;
+      padding: .7rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg-2);
+    }
+    .flags-table td { padding: .65rem 1rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .flags-table tr:last-child td { border-bottom: 0; }
+    .flags-table tbody tr { transition: background .12s; }
+    .flags-table tbody tr:hover { background: var(--bg-2); }
+    .flag-codes { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
+    .code {
+      font-family: var(--font-mono); font-size: .74rem;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px;
+      padding: .12rem .4rem; color: var(--ink); white-space: nowrap;
+    }
+    .code.acc { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 20%, var(--line)); background: var(--accent-soft); }
+    .code.k { color: var(--ink-3); background: transparent; border-style: dashed; }
+    .flag-desc { color: var(--ink-2); font-size: .8rem; }
+    .flag-opt { font-family: var(--font-mono); font-size: .72rem; color: var(--ink-3); }
+
+    .examples-label {
+      margin-top: 1.8rem; margin-bottom: .7rem;
+      font-family: var(--font-mono); font-size: .72rem; color: var(--ink-3);
+    }
+    .examples-grid { display: grid; gap: .45rem; }
+    .ex-row {
+      display: flex; align-items: center; gap: .7rem;
+      border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+      padding: .6rem .9rem;
+      font-family: var(--font-mono); font-size: .78rem;
+      transition: border-color .15s;
+    }
+    .ex-row:hover { border-color: var(--line-strong); }
+    .ex-row .prompt { color: var(--accent); flex: none; }
+    .ex-row .cmd { color: var(--ink); overflow-x: auto; white-space: nowrap; flex: 1; }
+    .ex-row .hint { font-size: .68rem; color: var(--ink-3); flex: none; }
+
+    /* ---------- cta ---------- */
+    .cta {
+      padding-block: clamp(3.5rem, 8vw, 5.5rem);
+      border-top: 1px solid var(--line);
+      background: var(--bg-2);
+      text-align: center;
+    }
+    .cta h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.3rem); font-weight: 700;
+      letter-spacing: -0.035em; line-height: 1.1;
+    }
+    .cta .pm-block { display: inline-flex; flex-direction: column; align-items: center; }
+    .cta-note { margin-top: .9rem; font-family: var(--font-mono); font-size: .7rem; color: var(--ink-3); }
+
+    /* ---------- footer ---------- */
+    .site-footer { border-top: 1px solid var(--line); padding-block: 1.8rem; background: var(--bg); }
+    .footer-inner { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+    .footer-brand { display: flex; align-items: center; gap: .5rem; font-size: .82rem; font-weight: 600; }
+    .footer-brand .mark { width: 18px; height: 18px; border-radius: 5px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--font-mono); font-size: .6rem; font-weight: 700; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .8rem; color: var(--ink-2); }
+    .footer-links a:hover { color: var(--accent); }
+    .footer-meta { font-family: var(--font-mono); font-size: .7rem; color: var(--ink-3); }
+
+    /* ---------- reveal ---------- */
+    [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .5s cubic-bezier(.16,1,.3,1); transition-delay: var(--d, 0s); }
+    [data-reveal].in { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) {
+      [data-reveal] { opacity: 1; transform: none; transition: none; }
+      .term-cursor { animation: none; }
+    }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero-terminal { order: 2; }
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .flow-layout { grid-template-columns: 1fr; }
+      .flow-result { position: static; }
+    }
+    @media (max-width: 620px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .site-nav .nav-link, .nav-gap { display: none; }
+      .hero h1 { font-size: clamp(2.2rem, 10vw, 3rem); }
+      .pm-cmd { font-size: .74rem; }
+      .flow-item { flex-wrap: wrap; }
+      .flow-seg { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header" id="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="create-vite-reactstack home">
+        <span class="brand-mark">&gt;_</span>
+        <span class="brand-word">create-vite-<em>reactstack</em></span>
+        <span class="brand-ver">v1.0.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#flow">The flow</a>
+        <a class="nav-link" href="#flags">Flags</a>
+        <span class="nav-gap"></span>
+        <a class="icon-btn" href="https://github.com/devarinb/create-vite-reactstack" target="_blank" rel="noopener" aria-label="GitHub repository">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        </a>
+        <button class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div class="hero-content">
+            <h1 data-reveal>
+              <span class="line">Ship the stack.</span>
+              <span class="line outline">Skip the setup.</span>
+            </h1>
+            <p class="hero-sub" data-reveal style="--d:.06s">
+              An interactive CLI that scaffolds a <code>Vite + React + TypeScript</code> app —
+              with <code>Tailwind CSS v4</code>, <code>shadcn/ui</code>, <code>React Compiler</code>,
+              icons, routing, data fetching, a linter and git — all wired and ready to run.
+            </p>
+            <div class="pm-block" data-reveal style="--d:.12s" id="hero-pm"></div>
+          </div>
+          <div class="hero-terminal" data-reveal style="--d:.1s">
+            <div class="terminal" aria-label="Live terminal demo">
+              <div class="term-bar">
+                <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+                <span class="term-title">zsh — 80×24</span>
+              </div>
+              <div class="term-body" id="term-body" role="log" aria-live="off"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="features" id="features">
+      <div class="wrap">
+        <div class="features-header" data-reveal>
+          <h2>Everything wired.<br>Nothing to figure out.</h2>
+          <p>The output is a stock Vite project with the batteries already installed — you run <code>pnpm dev</code> and start shipping.</p>
+        </div>
+        <div class="features-grid" data-reveal style="--d:.08s">
+          <div class="feature">
+            <h3>Interactive prompts</h3>
+            <p>Eleven questions, one at a time, clearly asked before anything runs. <code>TypeScript</code> is non-negotiable.</p>
+          </div>
+          <div class="feature">
+            <h3>Zero-config output</h3>
+            <p>Tailwind v4, shadcn/ui, React Compiler — all wired through <code>vite.config.ts</code> the moment you say yes.</p>
+          </div>
+          <div class="feature">
+            <h3>Flags for everything</h3>
+            <p>Every prompt has a flag — and a single flag pins the whole run: no questions, defaults fill the gaps. Force it with <code>--yes</code>.</p>
+          </div>
+          <div class="feature">
+            <h3>Scaffold in place</h3>
+            <p>Run <code>create-vite-reactstack .</code> to merge into the current directory. Nothing is ever deleted.</p>
+          </div>
+          <div class="feature">
+            <h3>Git-ready out of the box</h3>
+            <p>Opt in to a fresh repository with an initial commit — version-controlled from second one.</p>
+          </div>
+          <div class="feature">
+            <h3>Your tools, detected</h3>
+            <p>npm, pnpm, yarn or bun — sniffed from how you invoked the CLI. Pin it yourself with <code>--pm</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLOW -->
+    <section class="flow" id="flow">
+      <div class="wrap">
+        <div class="flow-header" data-reveal>
+          <h2>Ten decisions.<br>Every one optional.</h2>
+          <p>Toggle options and pick from choices to build your stack — the command updates in real time. One flag pins the whole run, no questions asked.</p>
+        </div>
+        <div class="flow-layout">
+          <div class="flow-form" id="flow-form" data-reveal></div>
+          <div class="flow-result" data-reveal style="--d:.08s">
+            <div class="flow-result-head">Your stack</div>
+            <div class="flow-result-body">
+              <div class="flow-tags" id="flow-tags"></div>
+            </div>
+            <div class="flow-result-cmd">
+              <span class="flow-result-cmd-prompt">$</span>
+              <span class="flow-result-cmd-text" id="flow-cmd-text"></span>
+              <button class="flow-result-copy" id="flow-copy">Copy</button>
+            </div>
+            <div class="flow-result-hint" id="flow-hint"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLAGS -->
+    <section class="flags" id="flags">
+      <div class="wrap">
+        <div class="flags-header" data-reveal>
+          <h2>Scriptable from the first run.</h2>
+          <p>Every prompt can be answered with a flag — and any option flag makes the run non-interactive: flags win, the rest fall back to defaults. <code class="code acc" style="border:0">--yes</code> forces defaults for everything.</p>
+        </div>
+        <div class="flags-table-wrap" data-reveal style="--d:.06s">
+          <table class="flags-table">
+            <thead>
+              <tr><th>Flag</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="flag-codes"><code class="code acc">-y, --yes</code></span></td>
+                <td class="flag-desc">Use defaults for every option not set by a flag — skips all prompts.</td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--compiler</code> <code class="code k">--no-compiler</code></span></td>
+                <td class="flag-desc">Enable or disable React Compiler.</td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--tailwind</code> <code class="code k">--no-tailwind</code></span></td>
+                <td class="flag-desc">Enable or disable Tailwind CSS v4.</td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--shadcn</code> <code class="code k">--no-shadcn</code></span></td>
+                <td class="flag-desc">Enable or disable shadcn/ui <span class="flag-opt">(requires Tailwind)</span>.</td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--router</code> <code class="code k">--no-router</code></span></td>
+                <td class="flag-desc">Add or skip React Router.</td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--query</code> <code class="code k">--no-query</code></span></td>
+                <td class="flag-desc">Add or skip TanStack Query.</td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--linter &lt;name&gt;</code></span></td>
+                <td class="flag-desc">Choose a linter: <span class="flag-opt">biome · eslint · oxlint</span></td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--icons &lt;name&gt;</code></span></td>
+                <td class="flag-desc">Icon library: <span class="flag-opt">none · lucide · phosphor · heroicons</span></td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--git</code> <code class="code k">--no-git</code></span></td>
+                <td class="flag-desc">Initialize or skip the git repository.</td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--pm &lt;name&gt;</code></span></td>
+                <td class="flag-desc">Package manager: <span class="flag-opt">npm · pnpm · yarn · bun</span> <span class="flag-opt">(alias <code class="code k">--package-manager</code>)</span></td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">--skip-install</code></span></td>
+                <td class="flag-desc">Scaffold without installing dependencies.</td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">-h, --help</code></span></td>
+                <td class="flag-desc">Show the help message.</td>
+              </tr>
+              <tr>
+                <td><span class="flag-codes"><code class="code">-v, --version</code></span></td>
+                <td class="flag-desc">Show the version.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="examples-label" data-reveal>// Examples</p>
+        <div class="examples-grid" data-reveal>
+          <div class="ex-row">
+            <span class="prompt">$</span>
+            <span class="cmd">npx create-vite-reactstack my-app --yes</span>
+            <span class="hint">defaults, no questions</span>
+          </div>
+          <div class="ex-row">
+            <span class="prompt">$</span>
+            <span class="cmd">npx create-vite-reactstack my-app --compiler --linter eslint --no-git</span>
+            <span class="hint">pinned, no questions</span>
+          </div>
+          <div class="ex-row">
+            <span class="prompt">$</span>
+            <span class="cmd">npx create-vite-reactstack . --yes --pm pnpm</span>
+            <span class="hint">in place</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta">
+      <div class="wrap">
+        <h2 data-reveal>Ready when you are.</h2>
+        <div class="pm-block" data-reveal style="--d:.06s" id="cta-pm"></div>
+        <p class="cta-note" data-reveal style="--d:.1s">requires Node ^20.19.0 or >=22.12.0</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="mark">&gt;_</span>
+        create-vite-reactstack
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/devarinb/create-vite-reactstack" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.npmjs.com/package/create-vite-reactstack" target="_blank" rel="noopener">npm</a>
+        <a href="https://github.com/devarinb/create-vite-reactstack/issues" target="_blank" rel="noopener">Issues</a>
+      </nav>
+      <p class="footer-meta">MIT · © 2026 Arindam Biswas</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========== theme ========== */
+      var root = document.documentElement;
+      var metaTheme = document.querySelector('meta[name="theme-color"]');
+      function applyTheme(t) {
+        root.dataset.theme = t;
+        try { localStorage.setItem('cvrs-theme', t); } catch (e) {}
+        if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#09090b' : '#fafafa');
+      }
+      var toggle = document.getElementById('theme-toggle');
+      if (toggle) {
+        toggle.addEventListener('click', function () {
+          applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+        });
+      }
+      if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function (e) {
+          if (!localStorage.getItem('cvrs-theme')) applyTheme(e.matches ? 'light' : 'dark');
+        });
+      }
+
+      /* ========== header border ========== */
+      var header = document.getElementById('site-header');
+      window.addEventListener('scroll', function () {
+        header.classList.toggle('scrolled', window.scrollY > 8);
+      }, { passive: true });
+
+      /* ========== pm switcher ========== */
+      var PM_CMDS = {
+        npm:  'npx create-vite-reactstack my-app',
+        pnpm: 'pnpm create vite-reactstack my-app',
+        yarn: 'yarn create vite-reactstack my-app',
+        bun:  'bunx create-vite-reactstack my-app'
+      };
+      var PM_ORDER = ['npm', 'pnpm', 'yarn', 'bun'];
+
+      function buildPmBlock(container) {
+        var tabs = document.createElement('div');
+        tabs.className = 'pm-tabs';
+        var cmdRow = document.createElement('div');
+        cmdRow.className = 'pm-cmd';
+        var prompt = document.createElement('span');
+        prompt.className = 'pm-prompt';
+        prompt.textContent = '$';
+        var text = document.createElement('span');
+        text.className = 'pm-text';
+        text.textContent = PM_CMDS.npm;
+        var copyBtn = document.createElement('button');
+        copyBtn.className = 'pm-copy';
+        copyBtn.textContent = 'Copy';
+
+        PM_ORDER.forEach(function (pm, idx) {
+          var btn = document.createElement('button');
+          btn.className = 'pm-tab' + (idx === 0 ? ' active' : '');
+          btn.textContent = pm;
+          btn.addEventListener('click', function () {
+            tabs.querySelectorAll('.pm-tab').forEach(function (t) { t.classList.remove('active'); });
+            btn.classList.add('active');
+            text.textContent = PM_CMDS[pm];
+          });
+          tabs.appendChild(btn);
+        });
+
+        copyBtn.addEventListener('click', function () {
+          doCopy(text.textContent, copyBtn);
+        });
+
+        cmdRow.appendChild(prompt);
+        cmdRow.appendChild(text);
+        cmdRow.appendChild(copyBtn);
+        container.appendChild(tabs);
+        container.appendChild(cmdRow);
+      }
+
+      function doCopy(text, btn) {
+        function done() {
+          var orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(function () { btn.textContent = orig; }, 1400);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
+        } else {
+          fallbackCopy(text); done();
+        }
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      var heroPm = document.getElementById('hero-pm');
+      var ctaPm = document.getElementById('cta-pm');
+      if (heroPm) buildPmBlock(heroPm);
+      if (ctaPm) buildPmBlock(ctaPm);
+
+      /* ========== hero terminal ========== */
+      var termBody = document.getElementById('term-body');
+      if (termBody) {
+        var LINES = [
+          { h: '<span class="t-acc">$</span> <span class="t-ink">npx create-vite-reactstack my-app</span>', d: 900 },
+          { h: '<span class="t-cy">┌ </span><span class="banner-chip"> create-vite-reactstack </span><span class="t-cy"> ┐</span>', d: 420 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Project name</span> <span class="t-acc">my-app</span>', d: 360 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Language</span> <span class="t-acc">TypeScript</span>', d: 260 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Use React Compiler?</span> <span class="t-ink">No</span>', d: 240 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Use Tailwind CSS?</span> <span class="t-acc">Yes</span>', d: 240 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Which icon library?</span> <span class="t-acc">lucide</span>', d: 240 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Use shadcn/ui?</span> <span class="t-acc">Yes</span>', d: 240 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Add React Router?</span> <span class="t-ink">No</span>', d: 240 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Add TanStack Query?</span> <span class="t-ink">No</span>', d: 240 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Which linter?</span> <span class="t-acc">biome</span>', d: 240 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Git repository?</span> <span class="t-acc">Yes</span>', d: 240 },
+          { h: '<span class="t-acc">◆</span> <span class="t-dim">Install with</span> <span class="t-acc">pnpm</span>', d: 300 },
+          { h: '<span class="t-cy">◇</span> <span class="t-dim">Scaffolding project</span>', d: 320 },
+          { h: '<span class="t-cy">●</span> <span class="t-dim">Installing dependencies with pnpm</span>', d: 620 },
+          { h: '<span class="t-acc">❯</span> <span class="t-dim">Next steps:</span> <span class="t-ink">cd my-app && pnpm dev</span>', d: 420 },
+          { h: '<span class="t-cy">└</span> <span class="t-amb">Done! Happy hacking.</span>', d: 100 }
+        ];
+        var cursor = document.createElement('span');
+        cursor.className = 'term-cursor';
+        var ti = 0;
+        function termStep() {
+          if (ti < LINES.length) {
+            var div = document.createElement('div');
+            div.className = 'term-line';
+            div.innerHTML = LINES[ti].h;
+            termBody.appendChild(div);
+            termBody.appendChild(cursor);
+            termBody.scrollTop = termBody.scrollHeight;
+            var d = LINES[ti].d;
+            ti++;
+            setTimeout(termStep, d);
+          } else {
+            setTimeout(termReset, 5200);
+          }
+        }
+        function termReset() { termBody.innerHTML = ''; ti = 0; termStep(); }
+        setTimeout(termStep, 400);
+      }
+
+      /* ========== interactive flow ========== */
+      var QUESTIONS = [
+        { id: 'ts',       label: 'TypeScript',                 kind: 'locked', value: true },
+        { id: 'compiler', label: 'React Compiler',             kind: 'bool',   value: false },
+        { id: 'tailwind', label: 'Tailwind CSS',               kind: 'bool',   value: true },
+        { id: 'icons',    label: 'Icon library',               kind: 'choice', value: 'lucide', options: ['lucide', 'phosphor', 'heroicons', 'none'] },
+        { id: 'shadcn',   label: 'shadcn/ui',                  kind: 'bool',   value: true, requires: 'tailwind', hint: 'needs Tailwind' },
+        { id: 'router',   label: 'React Router',               kind: 'bool',   value: false },
+        { id: 'query',    label: 'TanStack Query',             kind: 'bool',   value: false },
+        { id: 'linter',   label: 'Linter',                     kind: 'choice', value: 'biome', options: ['biome', 'eslint', 'oxlint'] },
+        { id: 'git',      label: 'Git repository',             kind: 'bool',   value: true },
+        { id: 'pm',       label: 'Package manager',            kind: 'choice', value: 'pnpm', options: ['pnpm', 'npm', 'yarn', 'bun'] }
+      ];
+      var ICON_LABEL = { lucide: 'lucide-react', phosphor: 'Phosphor Icons', heroicons: 'Heroicons' };
+
+      var state = {};
+      QUESTIONS.forEach(function (q) { state[q.id] = q.value; });
+      var projectName = 'my-app';
+
+      var flowForm = document.getElementById('flow-form');
+      var flowTags = document.getElementById('flow-tags');
+      var flowCmdText = document.getElementById('flow-cmd-text');
+      var flowCopyBtn = document.getElementById('flow-copy');
+      var flowHint = document.getElementById('flow-hint');
+
+      function update() {
+        // enforce deps
+        if (!state.tailwind) state.shadcn = false;
+        renderForm();
+        renderTags();
+        renderFlowCmd();
+      }
+
+      function renderForm() {
+        flowForm.innerHTML = '';
+
+        // project name row
+        var nameItem = document.createElement('div');
+        nameItem.className = 'flow-item';
+        var nameLbl = document.createElement('span');
+        nameLbl.className = 'flow-label';
+        nameLbl.textContent = 'Project name';
+        var nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'flow-name-input';
+        nameInput.value = projectName;
+        nameInput.placeholder = 'my-app';
+        nameInput.addEventListener('input', function () {
+          projectName = this.value.trim() || 'my-app';
+          renderFlowCmd();
+        });
+        nameItem.appendChild(nameLbl);
+        nameItem.appendChild(nameInput);
+        flowForm.appendChild(nameItem);
+        QUESTIONS.forEach(function (q) {
+          var item = document.createElement('div');
+          item.className = 'flow-item';
+
+          var isDisabled = q.requires && !state[q.requires];
+          if (isDisabled) item.classList.add('disabled');
+
+          // label
+          var lbl = document.createElement('span');
+          lbl.className = 'flow-label';
+          lbl.textContent = q.label;
+          if (q.hint) {
+            var hint = document.createElement('span');
+            hint.className = 'flow-hint';
+            hint.textContent = q.hint;
+            lbl.appendChild(hint);
+          }
+          item.appendChild(lbl);
+
+          if (q.kind === 'locked') {
+            var lock = document.createElement('span');
+            lock.className = 'flow-locked';
+            lock.textContent = 'always on';
+            item.appendChild(lock);
+          } else if (q.kind === 'bool') {
+            var tog = document.createElement('label');
+            tog.className = 'toggle';
+            var inp = document.createElement('input');
+            inp.type = 'checkbox';
+            inp.checked = state[q.id];
+            if (isDisabled) inp.disabled = true;
+            var track = document.createElement('span');
+            track.className = 'toggle-track';
+            tog.appendChild(inp);
+            tog.appendChild(track);
+            (function (id) {
+              inp.addEventListener('change', function () {
+                state[id] = this.checked;
+                update();
+              });
+            })(q.id);
+            item.appendChild(tog);
+          } else if (q.kind === 'choice') {
+            var seg = document.createElement('div');
+            seg.className = 'flow-seg';
+            q.options.forEach(function (opt) {
+              var btn = document.createElement('button');
+              btn.className = 'flow-seg-opt' + (state[q.id] === opt ? ' active' : '');
+              btn.textContent = opt;
+              (function (id, val) {
+                btn.addEventListener('click', function () {
+                  state[id] = val;
+                  update();
+                });
+              })(q.id, opt);
+              seg.appendChild(btn);
+            });
+            item.appendChild(seg);
+          }
+
+          flowForm.appendChild(item);
+        });
+      }
+
+      function stackLabels() {
+        var out = [
+          { label: 'React 19',  active: true },
+          { label: 'Vite',      active: true },
+          { label: 'TypeScript', active: true }
+        ];
+        out.push({ label: 'React Compiler', active: state.compiler });
+        out.push({ label: 'Tailwind CSS v4', active: state.tailwind });
+        out.push({ label: 'shadcn/ui', active: state.shadcn });
+        if (state.icons !== 'none') {
+          out.push({ label: ICON_LABEL[state.icons] || state.icons, active: true });
+        }
+        out.push({ label: 'React Router', active: state.router });
+        out.push({ label: 'TanStack Query', active: state.query });
+        var linterName = state.linter === 'biome' ? 'Biome' : state.linter === 'oxlint' ? 'Oxlint' : 'ESLint';
+        out.push({ label: linterName, active: true });
+        out.push({ label: 'Git', active: state.git });
+        return out.filter(function (t) { return t.active; });
+      }
+
+      function renderTags() {
+        flowTags.innerHTML = '';
+        stackLabels().forEach(function (tag) {
+          var el = document.createElement('span');
+          el.className = 'stack-tag active';
+          el.textContent = tag.label;
+          flowTags.appendChild(el);
+        });
+      }
+
+      function renderFlowCmd() {
+        var PM_PREFIX = {
+          npm:  'npx create-vite-reactstack',
+          pnpm: 'pnpm create vite-reactstack',
+          yarn: 'yarn create vite-reactstack',
+          bun:  'bunx create-vite-reactstack'
+        };
+        var f = [];
+        if (state.compiler) f.push('--compiler');
+        if (!state.tailwind) f.push('--no-tailwind');
+        if (state.icons !== 'lucide') f.push('--icons ' + state.icons);
+        if (!state.shadcn) f.push('--no-shadcn');
+        if (state.router) f.push('--router');
+        if (state.query) f.push('--query');
+        if (state.linter !== 'biome') f.push('--linter ' + state.linter);
+        if (!state.git) f.push('--no-git');
+        var name = projectName || 'my-app';
+        var prefix = PM_PREFIX[state.pm] || PM_PREFIX.npm;
+        flowCmdText.textContent = prefix + ' ' + name + (f.length ? ' ' + f.join(' ') : '');
+        // Any option flag makes the CLI run non-interactively: flags pin the
+        // deviations and defaults (which match this form) fill the rest.
+        if (f.length === 0) {
+          flowHint.textContent = 'no flags — runs interactively: every choice is asked, with these defaults preselected';
+          flowHint.classList.remove('live');
+        } else {
+          flowHint.textContent = 'flags set — runs non-interactively: scaffolds exactly this stack, no questions asked';
+          flowHint.classList.add('live');
+        }
+      }
+
+      if (flowForm) {
+        update();
+
+        // copy button for flow result
+        flowCopyBtn.addEventListener('click', function () {
+          doCopy(flowCmdText.textContent, flowCopyBtn);
+        });
+      }
+
+      /* ========== reveal ========== */
+      var revealEls = document.querySelectorAll('[data-reveal]');
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+        revealEls.forEach(function (el) { io.observe(el); });
+      } else {
+        revealEls.forEach(function (el) { el.classList.add('in'); });
+      }
+    })();
+  </script>
+</body>
+</html>

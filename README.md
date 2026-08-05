@@ -30,6 +30,8 @@ npx create-vite-reactstack apps/my-app
 
 ## What it asks
 
+Run without option flags and it walks you through:
+
 1. Project name
 2. TypeScript or JavaScript (JavaScript is gently overridden — TypeScript only)
 3. React Compiler (optional)
@@ -46,7 +48,7 @@ Then it scaffolds the project, optionally initializes git, installs dependencies
 
 ## CLI flags
 
-Every prompt can be answered with a flag. Explicit flags win; anything you don't set is still asked interactively — unless you pass `--yes`, which fills the rest with defaults.
+Every prompt can be answered with a flag — and passing **any** option flag makes the run non-interactive: explicit flags win and every option you didn't set falls back to its default, no questions asked. Run without option flags for the full interactive prompt, or pass `--yes` to accept all defaults.
 
 | Flag | Description |
 | --- | --- |
@@ -107,8 +109,6 @@ pnpm typecheck      # tsc --noEmit
 pnpm smoke          # scaffold all matrix combos + assert the output
 pnpm smoke:full     # also install, build and lint the e2e projects
 ```
-
-CI (GitHub Actions) runs `typecheck`, `build`, and `smoke --full` on both Ubuntu and Windows.
 
 ## License
 

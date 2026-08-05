@@ -159,6 +159,11 @@ Options:
   -h, --help             Show this help message
   -v, --version          Show version number
 
+Non-interactive mode: passing any scaffold option flag (--compiler, --tailwind,
+--shadcn, --router, --query, --linter, --icons, --git, --pm) skips ALL prompts —
+flags win and every unset option uses its default. Run without option flags for
+the interactive prompts.
+
 Examples:
   npx create-vite-reactstack
   npx create-vite-reactstack my-app

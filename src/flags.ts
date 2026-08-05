@@ -21,6 +21,8 @@ export interface ParsedArgs {
   version: boolean
   yes: boolean
   skipInstall: boolean
+  /** True when at least one scaffold option flag (--compiler, --linter, ...) was passed. */
+  hasOptionFlags: boolean
   options: FlagOptions
   unknown: string[]
 }
@@ -50,6 +52,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     version: false,
     yes: false,
     skipInstall: false,
+    hasOptionFlags: false,
     options: {},
     unknown: [],
   }
@@ -159,5 +162,6 @@ export function parseArgs(argv: string[]): ParsedArgs {
     }
   }
 
+  parsed.hasOptionFlags = Object.keys(parsed.options).length > 0
   return parsed
 }

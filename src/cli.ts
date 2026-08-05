@@ -74,16 +74,21 @@ export async function collectOptions(
   parsed: ParsedArgs,
 ): Promise<CollectedOptions> {
   const flags = parsed.options
-  const useDefaults = parsed.yes
+  // Passing any scaffold option flag implies non-interactive mode:
+  // explicit flags win, everything else falls back to defaults (like --yes).
+  const useDefaults = parsed.yes || parsed.hasOptionFlags
 
-  const projectName = useDefaults
-    ? (parsed.projectName ?? 'my-app')
-    : await askText({
-        message: 'Project name',
-        placeholder: 'my-app',
-        initialValue: parsed.projectName ?? 'my-app',
-        validate: (value) => validateProjectName(value || ''),
-      })
+  // A project name given on the command line is never re-asked.
+  const projectName =
+    parsed.projectName ??
+    (useDefaults
+      ? 'my-app'
+      : await askText({
+          message: 'Project name',
+          placeholder: 'my-app',
+          initialValue: 'my-app',
+          validate: (value) => validateProjectName(value || ''),
+        }))
 
   // Validate on every path — the --yes path used to skip this.
   const nameError = validateProjectName(projectName)

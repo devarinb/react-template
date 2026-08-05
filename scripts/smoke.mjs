@@ -249,7 +249,14 @@ check(existsSync(join(inPlaceDir, '.gitignore')), 'in-place: .gitignore exists')
 console.log('OK in-place')
 
 function runCapture(cmd, cmdArgs, cwd) {
-  const res = spawnSync(cmd, cmdArgs, { cwd, encoding: 'utf8' })
+  // stdin closed + timeout: if the CLI ever prompts when it shouldn't, the
+  // run fails fast instead of hanging the smoke suite forever.
+  const res = spawnSync(cmd, cmdArgs, {
+    cwd,
+    encoding: 'utf8',
+    input: '',
+    timeout: 60_000,
+  })
   if (res.error) throw res.error
   if (res.status !== 0) {
     throw new Error(`${cmd} exited with code ${res.status}: ${res.stderr}`)
@@ -286,6 +293,71 @@ check(
   'cli: path-style project has .gitignore',
 )
 console.log('OK cli-e2e')
+
+// CLI-level check: passing scaffold option flags (without --yes) must run
+// fully non-interactively — no prompts, flags win, defaults fill the rest.
+// Regression test for: flags given but every option still prompted.
+const flagsDir = resolve(root, 'cli-flags')
+mkdirSync(flagsDir, { recursive: true })
+const flagsOut = runCapture(
+  process.execPath,
+  [
+    resolve(__dirname, '..', 'dist', 'index.js'),
+    'web',
+    '--compiler',
+    '--icons',
+    'phosphor',
+    '--router',
+    '--linter',
+    'oxlint',
+    '--no-git',
+    '--skip-install',
+    '--pm',
+    'npm',
+  ],
+  flagsDir,
+)
+for (const prompt of [
+  'Project name',
+  'What do you want to use?',
+  'Use React Compiler?',
+  'Use Tailwind CSS?',
+  'Which icon library?',
+  'Use shadcn/ui?',
+  'Add React Router?',
+  'Add TanStack Query?',
+  'Which linter?',
+  'Initialize a git repository?',
+  'Install with',
+]) {
+  check(!flagsOut.includes(prompt), `cli-flags: no "${prompt}" prompt`)
+}
+const flagsPkg = JSON.parse(
+  readFileSync(join(flagsDir, 'web', 'package.json'), 'utf8'),
+)
+check(
+  Boolean(flagsPkg.devDependencies['babel-plugin-react-compiler']),
+  'cli-flags: --compiler applied',
+)
+check(
+  Boolean(flagsPkg.dependencies['@phosphor-icons/react']),
+  'cli-flags: --icons phosphor applied',
+)
+check(!flagsPkg.dependencies['lucide-react'], 'cli-flags: lucide not installed')
+check(Boolean(flagsPkg.dependencies['react-router']), 'cli-flags: --router applied')
+check(Boolean(flagsPkg.devDependencies.oxlint), 'cli-flags: --linter oxlint applied')
+check(!flagsPkg.devDependencies['@biomejs/biome'], 'cli-flags: biome not installed')
+check(
+  existsSync(join(flagsDir, 'web', '.oxlintrc.json')),
+  'cli-flags: .oxlintrc.json exists',
+)
+check(Boolean(flagsPkg.dependencies.tailwindcss), 'cli-flags: tailwind defaulted on')
+check(Boolean(flagsPkg.dependencies.clsx), 'cli-flags: shadcn defaulted on')
+check(
+  !flagsPkg.dependencies['@tanstack/react-query'],
+  'cli-flags: query defaulted off',
+)
+console.log('OK cli-flags')
 
 function run(cmd, cmdArgs, cwd) {
   const res =
