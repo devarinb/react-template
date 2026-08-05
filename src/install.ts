@@ -3,13 +3,14 @@ import type { PackageManager } from './types.js'
 
 function spawnInstall(command: string, args: string[], cwd: string) {
   // Avoid shell:true (Node DEP0190). On Windows, run via cmd.exe so .cmd shims work.
+  // stdio is piped so the CLI spinner stays clean; output is surfaced only on failure.
   if (process.platform === 'win32') {
     return spawn(
       process.env.ComSpec ?? 'cmd.exe',
       ['/d', '/s', '/c', command, ...args],
       {
         cwd,
-        stdio: 'inherit',
+        stdio: 'pipe',
         windowsVerbatimArguments: true,
       },
     )
@@ -17,7 +18,7 @@ function spawnInstall(command: string, args: string[], cwd: string) {
 
   return spawn(command, args, {
     cwd,
-    stdio: 'inherit',
+    stdio: 'pipe',
   })
 }
 
@@ -39,10 +40,16 @@ export function installDependencies(
   return new Promise((resolve, reject) => {
     const child = spawnInstall(command, args, cwd)
 
+    const chunks: string[] = []
+    child.stdout?.on('data', (data) => chunks.push(String(data)))
+    child.stderr?.on('data', (data) => chunks.push(String(data)))
+
     child.on('error', reject)
     child.on('close', (code) => {
-      if (code === 0) resolve()
-      else reject(new Error(`${command} exited with code ${code}`))
+      if (code === 0) return resolve()
+      const log = chunks.join('').trim()
+      const tail = log ? `\n\n${log.split('\n').slice(-15).join('\n')}` : ''
+      reject(new Error(`${command} exited with code ${code}${tail}`))
     })
   })
 }

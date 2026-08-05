@@ -15,7 +15,9 @@
     "dev": "tsup --watch",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:full": "node scripts/smoke.mjs --full",
+    "prepublishOnly": "pnpm build && pnpm smoke"
   },
   "keywords": [
     "vite",

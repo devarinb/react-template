@@ -3,6 +3,8 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  renameSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -18,7 +20,6 @@ const DEPS = {
   '@types/react-dom': '^19.2.4',
   '@types/node': '^26.1.2',
   '@vitejs/plugin-react': '^6.0.5',
-  '@vitejs/plugin-react-swc': '^4.3.3',
   'babel-plugin-react-compiler': '1.0.0',
   '@rolldown/plugin-babel': '^0.2.3',
   '@babel/core': '^8.0.1',
@@ -87,7 +88,7 @@ function shadcnIconLibrary(icons: IconLibrary): string {
 
 function stackLabels(options: ScaffoldOptions): string[] {
   const labels = ['React 19', 'Vite', 'TypeScript']
-  labels.push(options.reactCompiler ? 'React Compiler' : 'SWC')
+  if (options.reactCompiler) labels.push('React Compiler')
   if (options.tailwind) labels.push('Tailwind CSS v4')
   if (options.shadcn) labels.push('shadcn/ui')
   if (options.icons !== 'none') {
@@ -125,16 +126,13 @@ function buildPackageJson(options: ScaffoldOptions) {
     vite: DEPS.vite,
   }
 
+  devDependencies['@vitejs/plugin-react'] = DEPS['@vitejs/plugin-react']
   if (options.reactCompiler) {
-    devDependencies['@vitejs/plugin-react'] = DEPS['@vitejs/plugin-react']
     devDependencies['babel-plugin-react-compiler'] =
       DEPS['babel-plugin-react-compiler']
     devDependencies['@rolldown/plugin-babel'] = DEPS['@rolldown/plugin-babel']
     devDependencies['@babel/core'] = DEPS['@babel/core']
     devDependencies['@types/babel__core'] = DEPS['@types/babel__core']
-  } else {
-    devDependencies['@vitejs/plugin-react-swc'] =
-      DEPS['@vitejs/plugin-react-swc']
   }
 
   // typescript-eslint supports TypeScript >=4.8.4 <6.1.0
@@ -216,7 +214,7 @@ function buildViteConfig(options: ScaffoldOptions): string {
     )
     imports.push(`import babel from '@rolldown/plugin-babel'`)
   } else {
-    imports.push(`import react from '@vitejs/plugin-react-swc'`)
+    imports.push(`import react from '@vitejs/plugin-react'`)
   }
 
   if (options.tailwind) {
@@ -224,22 +222,35 @@ function buildViteConfig(options: ScaffoldOptions): string {
   }
 
   const plugins: string[] = options.reactCompiler
-    ? ['react()', 'babel({ presets: [reactCompilerPreset()] })']
+    ? ['react()', 'await babel({ presets: [reactCompilerPreset()] })']
     : ['react()']
 
   if (options.tailwind) {
     plugins.push('tailwindcss()')
   }
 
-  return `${imports.join('\n')}
-
-export default defineConfig({
-  plugins: [${plugins.join(', ')}],
+  const configBody = `  plugins: [${plugins.join(', ')}],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
     },
-  },
+  },`
+
+  // @rolldown/plugin-babel's factory is async, so when React Compiler is
+  // enabled the config itself must be async and await the plugin.
+  if (options.reactCompiler) {
+    return `${imports.join('\n')}
+
+export default defineConfig(async () => ({
+${configBody}
+}))
+`
+  }
+
+  return `${imports.join('\n')}
+
+export default defineConfig({
+${configBody}
 })
 `
 }
@@ -290,9 +301,48 @@ createRoot(rootElement).render(
 `
 }
 
+function appClasses(options: ScaffoldOptions) {
+  if (options.tailwind) {
+    return {
+      main: 'min-h-dvh flex items-center justify-center p-6',
+      card: 'max-w-xl w-full space-y-4 text-center',
+      title: 'text-3xl font-bold',
+      subtitle: 'text-sm opacity-80',
+      list: 'grid sm:grid-cols-2 gap-2 text-left',
+      item: 'rounded-md border px-3 py-2 text-sm',
+    }
+  }
+  // No Tailwind: semantic class names, styled by src/index.css.
+  return {
+    main: 'stack-main',
+    card: 'stack-card',
+    title: 'stack-title',
+    subtitle: 'stack-subtitle',
+    list: 'stack-list',
+    item: 'stack-item',
+  }
+}
+
 function buildAppTsx(options: ScaffoldOptions): string {
   const labels = stackLabels(options)
   const listLiteral = labels.map((l) => `'${l}'`).join(', ')
+  const c = appClasses(options)
+
+  const markup = `    <main className="${c.main}">
+      <div className="${c.card}">
+        <h1 className="${c.title}">You're ready</h1>
+        <p className="${c.subtitle}">
+          Stack included out of the box:
+        </p>
+        <ul className="${c.list}">
+          {tech.map((t) => (
+            <li key={t} className="${c.item}">
+              {t}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </main>`
 
   if (options.router) {
     return `import { Route, Routes } from 'react-router'
@@ -301,24 +351,7 @@ function Home() {
   const tech = [${listLiteral}]
 
   return (
-    <main${options.tailwind ? ` className="min-h-dvh flex items-center justify-center p-6"` : ''}>
-      <div${options.tailwind ? ` className="max-w-xl w-full space-y-4 text-center"` : ''}>
-        <h1${options.tailwind ? ` className="text-3xl font-bold"` : ''}>You're ready</h1>
-        <p${options.tailwind ? ` className="text-sm opacity-80"` : ''}>
-          Stack included out of the box:
-        </p>
-        <ul${options.tailwind ? ` className="grid sm:grid-cols-2 gap-2 text-left"` : ''}>
-          {tech.map((t) => (
-            <li
-              key={t}
-              ${options.tailwind ? `className="rounded-md border px-3 py-2 text-sm"` : ''}
-            >
-              {t}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </main>
+${markup}
   )
 }
 
@@ -336,24 +369,7 @@ export default function App() {
   const tech = [${listLiteral}]
 
   return (
-    <main${options.tailwind ? ` className="min-h-dvh flex items-center justify-center p-6"` : ''}>
-      <div${options.tailwind ? ` className="max-w-xl w-full space-y-4 text-center"` : ''}>
-        <h1${options.tailwind ? ` className="text-3xl font-bold"` : ''}>You're ready</h1>
-        <p${options.tailwind ? ` className="text-sm opacity-80"` : ''}>
-          Stack included out of the box:
-        </p>
-        <ul${options.tailwind ? ` className="grid sm:grid-cols-2 gap-2 text-left"` : ''}>
-          {tech.map((t) => (
-            <li
-              key={t}
-              ${options.tailwind ? `className="rounded-md border px-3 py-2 text-sm"` : ''}
-            >
-              {t}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </main>
+${markup}
   )
 }
 
@@ -377,6 +393,49 @@ body {
   min-width: 320px;
   min-height: 100vh;
   font-family: system-ui, sans-serif;
+}
+
+.stack-main {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.stack-card {
+  width: 100%;
+  max-width: 36rem;
+  text-align: center;
+}
+
+.stack-title {
+  margin: 0 0 8px;
+  font-size: 1.875rem;
+  font-weight: 700;
+}
+
+.stack-subtitle {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  opacity: 0.8;
+}
+
+.stack-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.stack-item {
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 6px;
 }
 `
 }
@@ -432,17 +491,29 @@ export function scaffoldProject(options: ScaffoldOptions) {
   const baseDir = join(templatesDir, 'base')
   const target = options.targetDir
 
-  if (existsSync(target) && readdirSync(target).length > 0) {
+  // `.` means "scaffold in place": merge into the existing directory without
+  // deleting anything. Any other target must be empty.
+  const inPlace = options.projectName === '.'
+
+  if (!inPlace && existsSync(target) && readdirSync(target).length > 0) {
     throw new Error(`Target directory is not empty: ${target}`)
   }
 
   ensureDir(target)
   cpSync(baseDir, target, { recursive: true })
 
+  // npm strips files named `.gitignore` when publishing, so the template
+  // ships it as `_gitignore` and we rename it here (same trick as create-vite).
+  const gitignoreSrc = join(target, '_gitignore')
+  if (existsSync(gitignoreSrc)) {
+    const gitignoreDest = join(target, '.gitignore')
+    rmSync(gitignoreDest, { force: true })
+    renameSync(gitignoreSrc, gitignoreDest)
+  }
+
   write(join(target, 'package.json'), `${JSON.stringify(buildPackageJson(options), null, 2)}\n`)
   if (options.packageManager === 'pnpm') {
     const builds: string[] = ['  esbuild: true']
-    if (!options.reactCompiler) builds.push("  '@swc/core': true")
     if (options.linter === 'biome') builds.push("  '@biomejs/biome': true")
     write(
       join(target, 'pnpm-workspace.yaml'),
